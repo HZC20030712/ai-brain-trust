@@ -1,0 +1,229 @@
+// AI Brain Trust Database Schema
+// Based on Chapter 3 Data Model
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================
+// User Model
+// ============================================
+model User {
+  userId       BigInt      @id @default(autoincrement()) @map("user_id")
+  username     String      @unique @map("username") @db.VarChar(64)
+  email        String      @unique @map("email") @db.VarChar(128)
+  passwordHash String      @map("password_hash") @db.VarChar(256)
+  avatarUrl    String?     @map("avatar_url") @db.VarChar(512)
+  status       Int         @default(1) @map("status") // 0: disabled, 1: active
+  createdAt    DateTime    @default(now()) @map("created_at")
+  updatedAt    DateTime    @updatedAt @map("updated_at")
+
+  meetings     Meeting[]
+
+  @@map("users")
+}
+
+// ============================================
+// Role Template Model (Predefined Expert Roles)
+// ============================================
+model RoleTemplate {
+  templateId    BigInt   @id @default(autoincrement()) @map("template_id")
+  roleName      String   @map("role_name") @db.VarChar(64)
+  avatarUrl     String?  @map("avatar_url") @db.VarChar(512)
+  personality   String?  @map("personality") @db.Text
+  expertise     Json?    @map("expertise") // Array of expertise areas
+  values        String?  @map("values") @db.Text
+  systemPrompt  String   @map("system_prompt") @db.Text
+  defaultWeight Float    @default(1.0) @map("default_weight")
+  roleType      Int      @default(0) @map("role_type") // 0: expert, 1: referee, 2: shadow, 3: fact_checker
+  isSystem      Int      @default(0) @map("is_system") // 0: custom, 1: system preset
+  isActive      Int      @default(1) @map("is_active")
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  meetingRoles  MeetingRole[]
+
+  @@map("role_templates")
+}
+
+// ============================================
+// Meeting Model
+// ============================================
+model Meeting {
+  meetingId     BigInt        @id @default(autoincrement()) @map("meeting_id")
+  userId        BigInt        @map("user_id")
+  title         String        @map("title") @db.VarChar(256)
+  topic         String?       @map("topic") @db.Text
+  requirements  String?       @map("requirements") @db.Text
+  budgetLimit   Decimal?      @map("budget_limit") @db.Decimal(15, 2)
+  deadline      DateTime?     @map("deadline")
+  techStack     Json?         @map("tech_stack") // Technical stack constraints
+  status        Int           @default(0) @map("status") // 0: init, 1: preparing, 2: running, 3: paused, 4: completed, 5: archived
+  currentRound  Int           @default(0) @map("current_round")
+  maxRounds     Int           @default(10) @map("max_rounds")
+  forkFrom      BigInt?       @map("fork_from")
+  branchName    String?       @map("branch_name") @db.VarChar(64)
+  config        Json?         @map("config") // Meeting settings
+  createdAt     DateTime      @default(now()) @map("created_at")
+  updatedAt     DateTime      @updatedAt @map("updated_at")
+  archivedAt    DateTime?     @map("archived_at")
+
+  user          User          @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  roles         MeetingRole[]
+  messages      Message[]
+  votes         Vote[]
+  reports       Report[]
+  events        MeetingEvent[]
+
+  parentMeeting Meeting?  @relation("MeetingBranches", fields: [forkFrom], references: [meetingId])
+  branchMeetings Meeting[] @relation("MeetingBranches")
+
+  @@index([userId])
+  @@index([status])
+  @@index([forkFrom])
+  @@index([createdAt])
+  @@index([userId, status])
+  @@map("meetings")
+}
+
+// ============================================
+// Meeting Role (Agent Instance in a Meeting)
+// ============================================
+model MeetingRole {
+  roleId          BigInt   @id @default(autoincrement()) @map("role_id")
+  meetingId       BigInt   @map("meeting_id")
+  templateId      BigInt?  @map("template_id")
+  roleName        String   @map("role_name") @db.VarChar(64)
+  avatarUrl       String?  @map("avatar_url") @db.VarChar(512)
+  personality    String?  @map("personality") @db.Text
+  expertise       Json?    @map("expertise")
+  values          String?  @map("values") @db.Text
+  systemPrompt   String?  @map("system_prompt") @db.Text
+  roleType       Int      @default(0) @map("role_type") // 0: expert, 1: referee, 2: shadow, 3: fact_checker
+  reputationScore Int     @default(100) @map("reputation_score")
+  weight         Float    @default(1.0) @map("weight")
+  isActive       Int      @default(1) @map("is_active")
+  speakOrder     Int      @default(0) @map("speak_order")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  meeting        Meeting  @relation(fields: [meetingId], references: [meetingId], onDelete: Cascade)
+  template       RoleTemplate? @relation(fields: [templateId], references: [templateId])
+  messages       Message[]
+  votes          Vote[]
+
+  @@index([meetingId])
+  @@index([roleType])
+  @@index([meetingId, isActive])
+  @@map("meeting_roles")
+}
+
+// ============================================
+// Message Model
+// ============================================
+model Message {
+  messageId       BigInt   @id @default(autoincrement()) @map("message_id")
+  meetingId       BigInt   @map("meeting_id")
+  roleId          BigInt?  @map("role_id")
+  parentId        BigInt?  @map("parent_id")
+  forkFrom        BigInt?  @map("fork_from")
+  branchId        String   @default("main") @map("branch_id") @db.VarChar(64)
+  roundNumber     Int      @default(0) @map("round_number")
+  messageType     Int      @default(0) @map("message_type") // 0: speech, 1: summary, 2: vote, 3: system, 4: branch_marker
+  content         String   @map("content") @db.Text
+  thinkingContent String?  @map("thinking_content") @db.Text // Private agent thinking
+  confidenceScore Int?     @map("confidence_score")
+  metadata        Json?    @map("metadata")
+  isEdited        Int      @default(0) @map("is_edited")
+  isDeleted       Int      @default(0) @map("is_deleted")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  meeting        Meeting  @relation(fields: [meetingId], references: [meetingId], onDelete: Cascade)
+  role           MeetingRole? @relation(fields: [roleId], references: [roleId], onDelete: SetNull)
+  parent         Message?  @relation("MessageReplies", fields: [parentId], references: [messageId])
+  replies        Message[] @relation("MessageReplies")
+  votes          Vote[]
+
+  @@index([meetingId])
+  @@index([roleId])
+  @@index([branchId])
+  @@index([roundNumber])
+  @@index([messageType])
+  @@index([meetingId, branchId])
+  @@index([meetingId, roundNumber])
+  @@index([createdAt])
+  @@map("messages")
+}
+
+// ============================================
+// Vote Model
+// ============================================
+model Vote {
+  voteId           BigInt   @id @default(autoincrement()) @map("vote_id")
+  meetingId        BigInt   @map("meeting_id")
+  roleId           BigInt   @map("role_id")
+  targetMessageId BigInt?  @map("target_message_id")
+  voteType         Int      @map("vote_type") // 1: approve, 2: reject, 3: risk
+  confidenceScore  Int?     @map("confidence_score") // 1-100
+  riskDescription  String?  @map("risk_description") @db.Text
+  reasoning        String?  @map("reasoning") @db.Text
+  createdAt        DateTime @default(now()) @map("created_at")
+
+  meeting          Meeting  @relation(fields: [meetingId], references: [meetingId], onDelete: Cascade)
+  role             MeetingRole @relation(fields: [roleId], references: [roleId], onDelete: Cascade)
+  targetMessage   Message?  @relation(fields: [targetMessageId], references: [messageId])
+
+  @@unique([meetingId, roleId])
+  @@index([meetingId])
+  @@index([roleId])
+  @@index([voteType])
+  @@map("votes")
+}
+
+// ============================================
+// Report Model
+// ============================================
+model Report {
+  reportId         BigInt   @id @default(autoincrement()) @map("report_id")
+  meetingId        BigInt   @map("meeting_id")
+  reportType       Int      @default(0) @map("report_type") // 0: interim, 1: final, 2: branch_comparison
+  executiveSummary String?  @map("executive_summary") @db.Text
+  resourceTable    Json?    @map("resource_table")
+  riskList         Json?    @map("risk_list")
+  alternatives     Json?    @map("alternatives")
+  markdownContent  String?  @map("markdown_content") @db.LongText
+  webhookPayload   Json?    @map("webhook_payload")
+  generationCost   Int      @default(0) @map("generation_cost")
+  isFinal          Int      @default(0) @map("is_final")
+  createdAt        DateTime @default(now()) @map("created_at")
+
+  meeting          Meeting  @relation(fields: [meetingId], references: [meetingId], onDelete: Cascade)
+
+  @@index([meetingId])
+  @@index([reportType])
+  @@index([isFinal])
+  @@index([meetingId, isFinal])
+  @@map("reports")
+}
+
+// ============================================
+// Meeting Event Log Model
+// ============================================
+model MeetingEvent {
+  eventId     BigInt   @id @default(autoincrement()) @map("event_id")
+  meetingId   BigInt   @map("meeting_id")
+  eventType   String   @map("event_type") @db.VarChar(32)
+  eventData   Json?    @map("event_data")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  meeting     Meeting  @relation(fields: [meetingId], references: [meetingId], onDelete: Cascade)
+
+  @@index([meetingId])
+  @@index([eventType])
+  @@index([createdAt])
+  @@map("meeting_events")
+}
