@@ -167,6 +167,111 @@ export class VotingService {
     return num;
   }
 
+  async getVoteById(meetingId: string, voteId: string) {
+    const mId = this.parseMeetingId(meetingId);
+    const vId = voteId.replace('vote_', '');
+    const num = parseInt(vId, 10);
+
+    const vote = await this.prisma.vote.findFirst({
+      where: {
+        voteId: BigInt(num),
+        meetingId: BigInt(mId),
+      },
+      include: {
+        role: {
+          select: {
+            roleId: true,
+            roleName: true,
+            roleType: true,
+          },
+        },
+      },
+    });
+
+    if (!vote) {
+      throw new NotFoundException(`Vote ${voteId} not found`);
+    }
+
+    return this.transformVote(vote);
+  }
+
+  async getConsensusDraft(meetingId: string) {
+    const id = this.parseMeetingId(meetingId);
+
+    // Get all votes
+    const votes = await this.prisma.vote.findMany({
+      where: { meetingId: BigInt(id) },
+      include: {
+        role: {
+          select: {
+            roleId: true,
+            roleName: true,
+            roleType: true,
+          },
+        },
+      },
+    });
+
+    if (votes.length === 0) {
+      return {
+        hasConsensus: false,
+        draft: null,
+        details: 'No votes yet',
+      };
+    }
+
+    // Calculate average confidence
+    const totalScore = votes.reduce((sum, v) => sum + (v.confidenceScore || 0), 0);
+    const avgScore = totalScore / votes.length;
+
+    // Determine consensus status
+    const hasConsensus = avgScore >= 70;
+
+    // Group votes by voteType
+    const votesByType: Record<number, number> = {};
+    votes.forEach(v => {
+      votesByType[v.voteType] = (votesByType[v.voteType] || 0) + 1;
+    });
+
+    // Generate draft content
+    const draft = {
+      summary: hasConsensus
+        ? '共识已达成：建议采用此方案'
+        : '尚未达成共识，需要进一步讨论',
+      averageScore: Math.round(avgScore),
+      votesCount: votes.length,
+      consensusLevel: avgScore >= 80 ? 'high' : avgScore >= 60 ? 'medium' : 'low',
+      voteDistribution: votesByType,
+      recommendations: this.generateRecommendations(votes),
+    };
+
+    return {
+      hasConsensus,
+      draft,
+      lastUpdated: new Date().toISOString(),
+    };
+  }
+
+  private generateRecommendations(votes: any[]): string[] {
+    const recommendations: string[] = [];
+    const lowScoreVotes = votes.filter(v => (v.confidenceScore || 0) < 60);
+
+    if (lowScoreVotes.length > 0) {
+      recommendations.push('部分成员置信度较低，建议进一步讨论');
+    }
+
+    const avgScore = votes.reduce((sum, v) => sum + (v.confidenceScore || 0), 0) / votes.length;
+    if (avgScore < 70) {
+      recommendations.push('当前共识度不足，建议增加讨论轮次');
+    }
+
+    if (recommendations.length === 0) {
+      recommendations.push('方案已趋于成熟，可以进入决策阶段');
+    }
+
+    return recommendations;
+  }
+
   private parseRoleId(id: string): number {
     const parsed = id.replace('role_', '');
     const num = parseInt(parsed, 10);

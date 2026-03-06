@@ -253,4 +253,73 @@ export class AgentService {
     };
     return types[type] || 'expert';
   }
+
+  async muteRole(meetingId: string, roleId: string, muted: boolean, reason?: string, duration?: number) {
+    const id = this.parseMeetingId(meetingId);
+    const rId = this.parseRoleId(roleId);
+
+    const role = await this.prisma.meetingRole.findFirst({
+      where: {
+        roleId: BigInt(rId),
+        meetingId: BigInt(id),
+      },
+    });
+
+    if (!role) {
+      throw new NotFoundException(`Role ${roleId} not found in meeting ${meetingId}`);
+    }
+
+    const mutedUntil = muted && duration ? new Date(Date.now() + duration * 1000) : null;
+
+    const updated = await this.prisma.meetingRole.update({
+      where: { roleId: BigInt(rId) },
+      data: {
+        isMuted: muted ? 1 : 0,
+        mutedUntil,
+        muteReason: reason || null,
+      } as any,
+    });
+
+    return {
+      roleId: `role_${updated.roleId}`,
+      isMuted: (updated as any).isMuted === 1,
+      mutedUntil: (updated as any).mutedUntil,
+      muteReason: (updated as any).muteReason,
+    };
+  }
+
+  async updateMeetingRole(meetingId: string, roleId: string, dto: {
+    roleName?: string;
+    personality?: string;
+    expertise?: unknown;
+    systemPrompt?: string;
+    weight?: number;
+  }) {
+    const id = this.parseMeetingId(meetingId);
+    const rId = this.parseRoleId(roleId);
+
+    const role = await this.prisma.meetingRole.findFirst({
+      where: {
+        roleId: BigInt(rId),
+        meetingId: BigInt(id),
+      },
+    });
+
+    if (!role) {
+      throw new NotFoundException(`Role ${roleId} not found in meeting ${meetingId}`);
+    }
+
+    const updated = await this.prisma.meetingRole.update({
+      where: { roleId: BigInt(rId) },
+      data: {
+        roleName: dto.roleName ?? role.roleName,
+        personality: dto.personality ?? role.personality,
+        expertise: (dto.expertise ?? role.expertise) as any,
+        systemPrompt: dto.systemPrompt ?? role.systemPrompt,
+        weight: dto.weight ?? role.weight,
+      },
+    });
+
+    return this.transformMeetingRole(updated);
+  }
 }

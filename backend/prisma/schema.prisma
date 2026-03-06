@@ -108,6 +108,9 @@ model MeetingRole {
   weight         Float    @default(1.0) @map("weight")
   isActive       Int      @default(1) @map("is_active")
   speakOrder     Int      @default(0) @map("speak_order")
+  isMuted        Int      @default(0) @map("is_muted") // 0: not muted, 1: muted
+  mutedUntil     DateTime? @map("muted_until") // null means permanent
+  muteReason     String?  @map("mute_reason") @db.Text
   createdAt      DateTime @default(now()) @map("created_at")
 
   meeting        Meeting  @relation(fields: [meetingId], references: [meetingId], onDelete: Cascade)

@@ -94,4 +94,36 @@ export class AgentController {
   ) {
     return this.agentService.removeRoleFromMeeting(meetingId, roleId);
   }
+
+  // Mute/Unmute role
+  @Patch('meetings/:meetingId/roles/:roleId/mute')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Mute or unmute a role' })
+  muteRole(
+    @Param('meetingId') meetingId: string,
+    @Param('roleId') roleId: string,
+    @Body() body: { muted: boolean; reason?: string; duration?: number },
+  ) {
+    return this.agentService.muteRole(meetingId, roleId, body.muted, body.reason, body.duration);
+  }
+
+  // Update meeting role
+  @Patch('meetings/:meetingId/roles/:roleId')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Update a role in a meeting' })
+  updateMeetingRole(
+    @Param('meetingId') meetingId: string,
+    @Param('roleId') roleId: string,
+    @Body() body: {
+      roleName?: string;
+      personality?: string;
+      expertise?: unknown;
+      systemPrompt?: string;
+      weight?: number;
+    },
+  ) {
+    return this.agentService.updateMeetingRole(meetingId, roleId, body);
+  }
 }

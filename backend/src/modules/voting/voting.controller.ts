@@ -37,4 +37,19 @@ export class VotingController {
   getVoteResult(@Param('meetingId') meetingId: string) {
     return this.votingService.getVoteResult(meetingId);
   }
+
+  @Get(':meetingId/votes/:voteId')
+  @ApiOperation({ summary: 'Get vote details by ID' })
+  getVoteById(
+    @Param('meetingId') meetingId: string,
+    @Param('voteId') voteId: string,
+  ) {
+    return this.votingService.getVoteById(meetingId, voteId);
+  }
+
+  @Get(':meetingId/consensus-draft')
+  @ApiOperation({ summary: 'Get consensus draft' })
+  getConsensusDraft(@Param('meetingId') meetingId: string) {
+    return this.votingService.getConsensusDraft(meetingId);
+  }
 }
