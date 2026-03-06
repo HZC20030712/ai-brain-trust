@@ -3,6 +3,7 @@ import {
   Get,
   Post,
   Patch,
+  Delete,
   Body,
   Param,
   Query,
@@ -65,6 +66,25 @@ export class DiscussionController {
     @Body('content') content: string,
   ) {
     return this.discussionService.updateMessage(messageId, content);
+  }
+
+  @Delete('messages/:messageId')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Delete a message' })
+  deleteMessage(@Param('messageId') messageId: string) {
+    return this.discussionService.deleteMessage(messageId);
+  }
+
+  @Post('messages/:messageId/reactions')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Add reaction to a message' })
+  addReaction(
+    @Param('messageId') messageId: string,
+    @Body() body: { roleId: string; reaction: string },
+  ) {
+    return this.discussionService.addReaction(messageId, body.roleId, body.reaction);
   }
 
   @Get(':meetingId/consensus')

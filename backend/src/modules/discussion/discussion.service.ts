@@ -148,6 +148,52 @@ export class DiscussionService {
     return this.transformMessage(updated);
   }
 
+  async deleteMessage(messageId: string) {
+    const id = this.parseMessageId(messageId);
+    const message = await this.prisma.message.findUnique({
+      where: { messageId: BigInt(id) },
+    });
+
+    if (!message) {
+      throw new NotFoundException(`Message ${messageId} not found`);
+    }
+
+    await this.prisma.message.delete({
+      where: { messageId: BigInt(id) },
+    });
+
+    return { success: true, messageId };
+  }
+
+  async addReaction(messageId: string, roleId: string, reaction: string) {
+    const msgId = this.parseMessageId(messageId);
+    const message = await this.prisma.message.findUnique({
+      where: { messageId: BigInt(msgId) },
+    });
+
+    if (!message) {
+      throw new NotFoundException(`Message ${messageId} not found`);
+    }
+
+    // Get current reactions
+    const currentReactions = (message as any).reactions as Record<string, string[]> || {};
+
+    // Add reaction
+    if (!currentReactions[reaction]) {
+      currentReactions[reaction] = [];
+    }
+    if (!currentReactions[reaction].includes(roleId)) {
+      currentReactions[reaction].push(roleId);
+    }
+
+    await this.prisma.message.update({
+      where: { messageId: BigInt(msgId) },
+      data: { reactions: currentReactions as any },
+    });
+
+    return { success: true, reactions: currentReactions };
+  }
+
   async getConsensus(meetingId: string) {
     const id = this.parseMeetingId(meetingId);
 

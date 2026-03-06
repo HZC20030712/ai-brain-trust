@@ -139,6 +139,7 @@ model Message {
   metadata        Json?    @map("metadata")
   isEdited        Int      @default(0) @map("is_edited")
   isDeleted       Int      @default(0) @map("is_deleted")
+  reactions       Json?    @map("reactions") // {"👍": ["role1", "role2"]}
   createdAt       DateTime @default(now()) @map("created_at")
   updatedAt       DateTime @updatedAt @map("updated_at")
 

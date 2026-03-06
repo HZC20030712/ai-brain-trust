@@ -182,6 +182,194 @@ export class RefereeService {
     return { success: true, message: 'Intervention requested' };
   }
 
+  async triggerSummary(meetingId: string) {
+    const id = this.parseMeetingId(meetingId);
+    const meeting = await this.prisma.meeting.findUnique({
+      where: { meetingId: BigInt(id) },
+    });
+
+    if (!meeting) {
+      throw new NotFoundException(`Meeting ${meetingId} not found`);
+    }
+
+    // Get messages for summary
+    const messages = await this.prisma.message.findMany({
+      where: { meetingId: BigInt(id) },
+      orderBy: { createdAt: 'desc' },
+      take: 50,
+      include: {
+        role: {
+          select: { roleId: true, roleName: true, roleType: true },
+        },
+      },
+    });
+
+    // Generate summary content
+    const summaryContent = this.generateSummary(meeting, messages);
+
+    // Create summary message
+    const summaryMessage = await this.prisma.message.create({
+      data: {
+        meetingId: BigInt(id),
+        roleId: BigInt(0), // System message
+        content: summaryContent,
+        messageType: 2, // summary type
+        branchId: meeting.branchName || 'main',
+        roundNumber: meeting.currentRound,
+      },
+    });
+
+    await this.prisma.meetingEvent.create({
+      data: {
+        meetingId: BigInt(id),
+        eventType: 'SUMMARY_TRIGGERED',
+        eventData: { round: meeting.currentRound },
+      },
+    });
+
+    return {
+      summaryId: `msg_${summaryMessage.messageId}`,
+      content: summaryContent,
+      round: meeting.currentRound,
+    };
+  }
+
+  private generateSummary(meeting: any, messages: any[]): string {
+    const round = meeting.currentRound;
+    const totalMessages = messages.length;
+
+    // Extract key points from messages
+    const keyPoints = messages
+      .filter(m => m.messageType === 0) // speech type
+      .slice(0, 5)
+      .map(m => `- ${m.content.substring(0, 100)}...`);
+
+    return `## 阶段总结（第${round}轮）
+
+### 会议信息
+- 主题: ${meeting.topic}
+- 当前轮次: ${round}/${meeting.maxRounds}
+- 消息总数: ${totalMessages}
+
+### 主要观点
+${keyPoints.join('\n') || '暂无观点'}
+
+### 待解决问题
+1. 继续讨论中...
+
+---
+*由裁判系统自动生成*`;
+  }
+
+  async forceConverge(meetingId: string, reason: string) {
+    const id = this.parseMeetingId(meetingId);
+    const meeting = await this.prisma.meeting.findUnique({
+      where: { meetingId: BigInt(id) },
+    });
+
+    if (!meeting) {
+      throw new NotFoundException(`Meeting ${meetingId} not found`);
+    }
+
+    // Get all votes
+    const votes = await this.prisma.vote.findMany({
+      where: { meetingId: BigInt(id) },
+    });
+
+    // Calculate consensus
+    const totalScore = votes.reduce((sum, v) => sum + (v.confidenceScore || 0), 0);
+    const avgScore = votes.length > 0 ? totalScore / votes.length : 0;
+
+    // Create convergence message
+    const convergeMessage = await this.prisma.message.create({
+      data: {
+        meetingId: BigInt(id),
+        roleId: BigInt(0),
+        content: `## 共识达成
+
+基于投票结果，平均置信度: ${Math.round(avgScore)}%
+
+### 决策
+经过讨论，已达成共识。
+
+### 原因
+${reason}
+
+---
+*由裁判系统强制收敛*`,
+        messageType: 3, // convergence type
+        branchId: meeting.branchName || 'main',
+        roundNumber: meeting.currentRound,
+      },
+    });
+
+    await this.prisma.meetingEvent.create({
+      data: {
+        meetingId: BigInt(id),
+        eventType: 'FORCE_CONVERGED',
+        eventData: { reason, avgScore },
+      },
+    });
+
+    // Update meeting status to completed
+    await this.prisma.meeting.update({
+      where: { meetingId: BigInt(id) },
+      data: { status: 4 }, // completed
+    });
+
+    return {
+      success: true,
+      consensusScore: Math.round(avgScore),
+      convergedAt: new Date().toISOString(),
+    };
+  }
+
+  async sendBackForReview(meetingId: string, reason: string) {
+    const id = this.parseMeetingId(meetingId);
+    const meeting = await this.prisma.meeting.findUnique({
+      where: { meetingId: BigInt(id) },
+    });
+
+    if (!meeting) {
+      throw new NotFoundException(`Meeting ${meetingId} not found`);
+    }
+
+    // Create review request message
+    const reviewMessage = await this.prisma.message.create({
+      data: {
+        meetingId: BigInt(id),
+        roleId: BigInt(0),
+        content: `## 打回重审
+
+### 原因
+${reason}
+
+### 要求
+请重新讨论并给出更详细的方案。
+
+---
+*由裁判系统打回重审*`,
+        messageType: 4, // review type
+        branchId: meeting.branchName || 'main',
+        roundNumber: meeting.currentRound,
+      },
+    });
+
+    await this.prisma.meetingEvent.create({
+      data: {
+        meetingId: BigInt(id),
+        eventType: 'SENT_BACK_FOR_REVIEW',
+        eventData: { reason },
+      },
+    });
+
+    return {
+      success: true,
+      messageId: `msg_${reviewMessage.messageId}`,
+      reason,
+    };
+  }
+
   private parseMeetingId(id: string): number {
     const parsed = id.replace('mt_', '');
     const num = parseInt(parsed, 10);

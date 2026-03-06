@@ -51,4 +51,34 @@ export class RefereeController {
   ) {
     return this.refereeService.requestIntervention(meetingId, body.roleId, body.reason);
   }
+
+  @Post(':meetingId/summary')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Trigger stage summary' })
+  triggerSummary(@Param('meetingId') meetingId: string) {
+    return this.refereeService.triggerSummary(meetingId);
+  }
+
+  @Post(':meetingId/converge')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Force convergence' })
+  forceConverge(
+    @Param('meetingId') meetingId: string,
+    @Body() body: { reason: string },
+  ) {
+    return this.refereeService.forceConverge(meetingId, body.reason);
+  }
+
+  @Post(':meetingId/review')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Send back for review' })
+  sendBackForReview(
+    @Param('meetingId') meetingId: string,
+    @Body() body: { reason: string },
+  ) {
+    return this.refereeService.sendBackForReview(meetingId, body.reason);
+  }
 }
