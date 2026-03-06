@@ -195,7 +195,7 @@ model Report {
   resourceTable    Json?    @map("resource_table")
   riskList         Json?    @map("risk_list")
   alternatives     Json?    @map("alternatives")
-  markdownContent  String?  @map("markdown_content") @db.LongText
+  markdownContent  String?  @map("markdown_content") @db.Text
   webhookPayload   Json?    @map("webhook_payload")
   generationCost   Int      @default(0) @map("generation_cost")
   isFinal          Int      @default(0) @map("is_final")

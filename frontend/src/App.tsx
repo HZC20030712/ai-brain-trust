@@ -25,8 +25,8 @@ function App() {
         <Route path="meetings" element={<MeetingList />} />
         <Route path="meetings/new" element={<CreateMeeting />} />
         <Route path="meetings/:meetingId" element={<MeetingDetail />} />
-        <Route path="experts" />} />
-        <Route path="settings" element={<Settings element={<ExpertLibrary />} />
+        <Route path="experts" element={<ExpertLibrary />} />
+        <Route path="settings" element={<Settings />} />
       </Route>
     </Routes>
   )

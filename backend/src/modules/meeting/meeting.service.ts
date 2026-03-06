@@ -1,4 +1,5 @@
 import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CreateMeetingDto, UpdateMeetingDto, UpdateMeetingStatusDto, CreateBranchDto } from './dto/meeting.dto';
 import { v4 as uuidv4 } from 'uuid';
@@ -14,7 +15,7 @@ export class MeetingService {
         title: dto.title,
         topic: dto.topic,
         requirements: dto.requirements,
-        budgetLimit: dto.budgetLimit ? BigInt(dto.budgetLimit) : null,
+        budgetLimit: dto.budgetLimit ? new Prisma.Decimal(dto.budgetLimit) : null,
         deadline: dto.deadline ? new Date(dto.deadline) : null,
         techStack: dto.techStack,
         maxRounds: dto.maxRounds || 10,
@@ -210,15 +211,15 @@ export class MeetingService {
         title: dto.title ?? meeting.title,
         topic: dto.topic ?? meeting.topic,
         requirements: dto.requirements ?? meeting.requirements,
-        budgetLimit: dto.budgetLimit ? BigInt(dto.budgetLimit) : meeting.budgetLimit,
-        techStack: dto.techStack ?? meeting.techStack,
+        budgetLimit: dto.budgetLimit ? new Prisma.Decimal(dto.budgetLimit) : meeting.budgetLimit,
+        techStack: (dto.techStack ?? meeting.techStack) as any,
         maxRounds: dto.maxRounds ?? meeting.maxRounds,
-        config: dto.settings ? {
+        config: (dto.settings ? {
           autoSummaryInterval: dto.settings.autoSummaryInterval || 5,
           enableFactCheck: dto.settings.enableFactCheck ?? true,
           allowPrivateMsg: dto.settings.allowPrivateMsg ?? true,
           consensusThreshold: dto.settings.consensusThreshold || 0.7,
-        } : meeting.config,
+        } : meeting.config) as any,
       },
     });
 
@@ -318,13 +319,13 @@ export class MeetingService {
         requirements: meeting.requirements,
         budgetLimit: meeting.budgetLimit,
         deadline: meeting.deadline,
-        techStack: meeting.techStack,
+        techStack: meeting.techStack as any,
         status: 1, // preparing
         currentRound: 0,
         maxRounds: meeting.maxRounds,
         forkFrom: BigInt(id),
         branchName: branchId,
-        config: meeting.config,
+        config: meeting.config as any,
       },
     });
 

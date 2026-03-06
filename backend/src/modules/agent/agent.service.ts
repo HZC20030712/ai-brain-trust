@@ -77,7 +77,7 @@ export class AgentService {
         roleName: dto.roleName ?? template.roleName,
         avatarUrl: dto.avatarUrl ?? template.avatarUrl,
         personality: dto.personality ?? template.personality,
-        expertise: dto.expertise ?? template.expertise,
+        expertise: (dto.expertise ?? template.expertise) as any,
         values: dto.values ?? template.values,
         systemPrompt: dto.systemPrompt ?? template.systemPrompt,
         defaultWeight: dto.defaultWeight ?? template.defaultWeight,
@@ -92,12 +92,15 @@ export class AgentService {
     const meetingNumId = this.parseMeetingId(meetingId);
 
     // Get template if provided
-    let template = null;
+    let templateData: { templateId: bigint; roleName: string; avatarUrl: string | null; personality: string | null; expertise: unknown; values: string | null; systemPrompt: string; defaultWeight: number } | undefined;
     if (dto.templateId) {
       const templateIdNum = this.parseTemplateId(dto.templateId);
-      template = await this.prisma.roleTemplate.findUnique({
+      const found = await this.prisma.roleTemplate.findUnique({
         where: { templateId: BigInt(templateIdNum) },
       });
+      if (found) {
+        templateData = found as typeof templateData;
+      }
     }
 
     // Check if meeting already has a referee
@@ -117,15 +120,15 @@ export class AgentService {
     const role = await this.prisma.meetingRole.create({
       data: {
         meetingId: BigInt(meetingNumId),
-        templateId: template ? template.templateId : null,
-        roleName: dto.roleName || (template ? template.roleName : 'Expert'),
-        avatarUrl: dto.avatarUrl || template?.avatarUrl,
-        personality: dto.personality || template?.personality,
-        expertise: dto.expertise || template?.expertise,
-        values: dto.values || template?.values,
-        systemPrompt: dto.systemPrompt || template?.systemPrompt,
+        templateId: templateData ? templateData.templateId : null,
+        roleName: dto.roleName || (templateData ? templateData.roleName : 'Expert'),
+        avatarUrl: dto.avatarUrl || templateData?.avatarUrl,
+        personality: dto.personality || templateData?.personality,
+        expertise: (dto.expertise || templateData?.expertise) as any,
+        values: dto.values || templateData?.values,
+        systemPrompt: dto.systemPrompt || templateData?.systemPrompt,
         roleType,
-        weight: dto.weight || template?.defaultWeight || 1.0,
+        weight: dto.weight || templateData?.defaultWeight || 1.0,
         isActive: 1,
         speakOrder: maxOrder + 1,
       },

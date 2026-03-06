@@ -80,9 +80,9 @@ export class RefereeService {
     });
 
     let nextIndex = 0;
-    if (lastEvent?.eventData) {
+    if (lastEvent?.eventData && typeof lastEvent.eventData === 'object' && 'roleId' in lastEvent.eventData) {
       const lastRoleIndex = rolesInRound.findIndex(
-        (r) => r.roleId.toString() === lastEvent.eventData.roleId,
+        (r) => r.roleId.toString() === (lastEvent.eventData as { roleId: unknown }).roleId?.toString(),
       );
       nextIndex = (lastRoleIndex + 1) % rolesInRound.length;
     }

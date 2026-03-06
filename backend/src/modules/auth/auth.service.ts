@@ -66,7 +66,8 @@ export class AuthService {
       throw new UnauthorizedException('Invalid credentials');
     }
 
-    const isPasswordValid = await bcrypt.compare(dto.password, user.passwordHash);
+    // Use synchronous version for compatibility
+    const isPasswordValid = bcrypt.compareSync(dto.password, user.passwordHash);
     if (!isPasswordValid) {
       throw new UnauthorizedException('Invalid credentials');
     }
@@ -117,7 +118,21 @@ export class AuthService {
       return null;
     }
 
-    const isPasswordValid = await bcrypt.compare(password, user.passwordHash);
+    // Debug: check password hash exists
+    if (!user.passwordHash) {
+      console.error('Password hash is missing for user:', email);
+      return null;
+    }
+
+    // Use synchronous version for compatibility
+    let isPasswordValid = false;
+    try {
+      isPasswordValid = bcrypt.compareSync(password, user.passwordHash);
+    } catch (err) {
+      console.error('bcrypt error:', err);
+      return null;
+    }
+
     if (!isPasswordValid) {
       return null;
     }
@@ -132,7 +147,7 @@ export class AuthService {
 
   private generateToken(user: any): string {
     const payload = {
-      sub: user.userId,
+      sub: String(user.userId),
       username: user.username,
       email: user.email,
     };
