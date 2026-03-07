@@ -304,6 +304,32 @@ preparing → running → paused → completed → archived
 4. 推送分支 (`git push origin feature/amazing-feature`)
 5. 打开 Pull Request
 
+### Git 配置说明
+
+> 如果遇到 GitHub 连接问题，请先运行初始化脚本：
+
+```bash
+# 方式1: 运行初始化脚本
+.\scripts\install-git-config.bat
+
+# 方式2: 手动配置
+git config --global http.sslbackend openssl
+git config --global http.postBuffer 524288000
+git config --global http.lowSpeedLimit 1000
+git config --global http.lowSpeedTime 60
+
+# 方式3: 使用推送脚本 (Windows)
+.\scripts\git-push.bat
+
+# 方式4: 使用推送脚本 (PowerShell)
+powershell -ExecutionPolicy Bypass -File .\scripts\git-push.ps1
+```
+
+**常见问题：**
+- `schannel` 错误 → 使用 `openssl` 后端
+- 连接超时 → 增加 `lowSpeedTime`
+- 大文件推送失败 → 增加 `postBuffer`
+
 ## 许可证
 
 MIT License - 查看 [LICENSE](LICENSE) 文件了解详情

@@ -1,0 +1,17 @@
+# Git configuration for AI Brain Trust
+# This file ensures consistent Git behavior across clones
+
+# Ensure consistent line endings (Unix style)
+* text=auto
+
+# Binary files
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.pdf binary
+*.zip binary
+
+# Node modules
+node_modules/ -diff
