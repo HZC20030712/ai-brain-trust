@@ -207,11 +207,11 @@ export class RefereeService {
     // Generate summary content
     const summaryContent = this.generateSummary(meeting, messages);
 
-    // Create summary message
+    // Create summary message (roleId is null for system messages)
     const summaryMessage = await this.prisma.message.create({
       data: {
         meetingId: BigInt(id),
-        roleId: BigInt(0), // System message
+        roleId: null, // System message
         content: summaryContent,
         messageType: 2, // summary type
         branchId: meeting.branchName || 'main',
@@ -284,7 +284,7 @@ ${keyPoints.join('\n') || '暂无观点'}
     const convergeMessage = await this.prisma.message.create({
       data: {
         meetingId: BigInt(id),
-        roleId: BigInt(0),
+        roleId: null,
         content: `## 共识达成
 
 基于投票结果，平均置信度: ${Math.round(avgScore)}%
@@ -338,7 +338,7 @@ ${reason}
     const reviewMessage = await this.prisma.message.create({
       data: {
         meetingId: BigInt(id),
-        roleId: BigInt(0),
+        roleId: null,
         content: `## 打回重审
 
 ### 原因

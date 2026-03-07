@@ -12,10 +12,9 @@ import {
   GitBranch,
   Vote,
   FileText,
-  Settings,
   BarChart3,
 } from 'lucide-react'
-import { meetingApi, discussionApi, refereeApi, votingApi, agentApi } from '../services/api'
+import { meetingApi, discussionApi, agentApi } from '../services/api'
 
 export default function MeetingDetail() {
   const { meetingId } = useParams<{ meetingId: string }>()

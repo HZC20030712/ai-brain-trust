@@ -11,7 +11,7 @@ import Login from './pages/Login'
 import { useAuthStore } from './stores/authStore'
 
 function App() {
-  const { initialize, isAuthenticated } = useAuthStore()
+  const { initialize } = useAuthStore()
 
   useEffect(() => {
     initialize()

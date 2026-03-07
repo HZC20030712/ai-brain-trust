@@ -4,7 +4,6 @@ import userEvent from '@testing-library/user-event'
 import { BrowserRouter } from 'react-router-dom'
 import Login from '../pages/Login'
 import * as api from '../services/api'
-import { useAuthStore } from '../stores/authStore'
 
 vi.mock('../services/api', () => ({
   authApi: {

@@ -57,22 +57,44 @@ export const meetingApi = {
 export const agentApi = {
   getTemplates: (params?: { roleType?: number }) =>
     api.get('/agents/templates', { params }),
+  getTemplateById: (templateId: string) => api.get(`/agents/templates/${templateId}`),
   getExperts: () => api.get('/agents/experts'),
-  createTemplate: (data: any) => api.post('/agents/templates', data),
+  createTemplate: (data: unknown) => api.post('/agents/templates', data),
+  updateTemplate: (templateId: string, data: unknown) => api.patch(`/agents/templates/${templateId}`, data),
   getMeetingRoles: (meetingId: string) =>
     api.get(`/agents/meetings/${meetingId}/roles`),
-  addRoleToMeeting: (meetingId: string, data: any) =>
+  addRoleToMeeting: (meetingId: string, data: unknown) =>
     api.post(`/agents/meetings/${meetingId}/roles`, data),
   removeRoleFromMeeting: (meetingId: string, roleId: string) =>
     api.delete(`/agents/meetings/${meetingId}/roles/${roleId}`),
+  muteRole: (meetingId: string, roleId: string, muted: boolean, reason?: string, duration?: number) =>
+    api.patch(`/agents/meetings/${meetingId}/roles/${roleId}/mute`, { muted, reason, duration }),
+  updateMeetingRole: (meetingId: string, roleId: string, data: {
+    roleName?: string;
+    personality?: string;
+    expertise?: unknown;
+    systemPrompt?: string;
+    weight?: number;
+  }) => api.patch(`/agents/meetings/${meetingId}/roles/${roleId}`, data),
 }
 
 // Discussion API
 export const discussionApi = {
-  getMessages: (meetingId: string, params?: { branchId?: string; roundNumber?: number; page?: number }) =>
+  getMessages: (meetingId: string, params?: { branchId?: string; roundNumber?: number; page?: number; pageSize?: number }) =>
     api.get(`/discussions/${meetingId}/messages`, { params }),
-  sendMessage: (meetingId: string, data: { roleId?: string; content: string; messageType?: number }) =>
-    api.post(`/discussions/${meetingId}/messages`, data),
+  sendMessage: (meetingId: string, data: {
+    roleId?: string;
+    content: string;
+    thinkingContent?: string;
+    messageType?: number;
+    branchId?: string;
+    parentId?: string;
+  }) => api.post(`/discussions/${meetingId}/messages`, data),
+  updateMessage: (messageId: string, content: string) =>
+    api.patch(`/discussions/messages/${messageId}`, { content }),
+  deleteMessage: (messageId: string) => api.delete(`/discussions/messages/${messageId}`),
+  addReaction: (messageId: string, roleId: string, reaction: string) =>
+    api.post(`/discussions/messages/${messageId}/reactions`, { roleId, reaction }),
   getConsensus: (meetingId: string) => api.get(`/discussions/${meetingId}/consensus`),
 }
 
@@ -83,6 +105,13 @@ export const refereeApi = {
   releaseToken: (meetingId: string, roleId: string) =>
     api.post(`/referee/${meetingId}/token/release`, { roleId }),
   advanceRound: (meetingId: string) => api.post(`/referee/${meetingId}/round`),
+  requestIntervention: (meetingId: string, roleId: string, reason: string) =>
+    api.post(`/referee/${meetingId}/intervene`, { roleId, reason }),
+  triggerSummary: (meetingId: string) => api.post(`/referee/${meetingId}/summary`),
+  forceConverge: (meetingId: string, reason: string) =>
+    api.post(`/referee/${meetingId}/converge`, { reason }),
+  sendBackForReview: (meetingId: string, reason: string) =>
+    api.post(`/referee/${meetingId}/review`, { reason }),
 }
 
 // Voting API
@@ -93,9 +122,12 @@ export const votingApi = {
     confidenceScore: number
     reasoning?: string
     riskDescription?: string
+    targetMessageId?: string
   }) => api.post(`/votes/${meetingId}`, data),
   getVotes: (meetingId: string) => api.get(`/votes/${meetingId}`),
   getResult: (meetingId: string) => api.get(`/votes/${meetingId}/result`),
+  getVoteById: (meetingId: string, voteId: string) => api.get(`/votes/${meetingId}/votes/${voteId}`),
+  getConsensusDraft: (meetingId: string) => api.get(`/votes/${meetingId}/consensus-draft`),
 }
 
 // Export API

@@ -4,7 +4,6 @@ import { motion } from 'framer-motion'
 import {
   Plus,
   Search,
-  Filter,
   MoreVertical,
   Play,
   Pause,
@@ -145,7 +144,6 @@ export default function MeetingList() {
         ) : (
           filteredMeetings.map((meeting: any) => {
             const status = statusMap[meeting.status] || statusMap.init
-            const StatusIcon = status.icon
 
             return (
               <Link

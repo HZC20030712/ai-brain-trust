@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { ArrowLeft, Plus, Users, Settings, X } from 'lucide-react'
+import { ArrowLeft, Plus, X } from 'lucide-react'
 import { meetingApi, agentApi } from '../services/api'
 
 export default function CreateMeeting() {
